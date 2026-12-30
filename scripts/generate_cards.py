@@ -313,7 +313,6 @@ def make_flappy_duck_svg():
     </g>
 
     <!-- Quiet corner caption -->
-    <text x="24" y="28" font-family="{MONO}" font-size="9.5" letter-spacing="1.4" fill="{SAGE_DIM}">FLAPPY DUCK</text>
     <text x="876" y="28" text-anchor="end" font-family="{MONO}" font-size="9.5" letter-spacing="1.2" fill="{SAGE_DIM}">NO BUGS WERE HARMED</text>
   </g>
 
