@@ -66,9 +66,9 @@
     <line x1="772" y1="107" x2="772" y2="111" stroke="#4e4b42" stroke-width="2"/>
     <line x1="749" y1="88" x2="753" y2="88" stroke="#4e4b42" stroke-width="2"/>
     <line x1="791" y1="88" x2="795" y2="88" stroke="#4e4b42" stroke-width="2"/>
-    <line x1="772" y1="88" x2="772" y2="73" stroke="#26231d" stroke-width="2.6" stroke-linecap="round" transform="rotate(24.5 772 88)"/>
-    <line x1="772" y1="88" x2="772" y2="68" stroke="#f78166" stroke-width="1.8" stroke-linecap="round" transform="rotate(294.0 772 88)"/>
-    <text x="772" y="130" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="8" letter-spacing="0.6" fill="#6e7681">12:49 PM IST</text>
+    <line x1="772" y1="88" x2="772" y2="73" stroke="#26231d" stroke-width="2.6" stroke-linecap="round" transform="rotate(28.0 772 88)"/>
+    <line x1="772" y1="88" x2="772" y2="68" stroke="#f78166" stroke-width="1.8" stroke-linecap="round" transform="rotate(336.0 772 88)"/>
+    <text x="772" y="130" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="8" letter-spacing="0.6" fill="#6e7681">12:56 PM IST</text>
 
     <!-- Bookshelf holding one book per language -->
     <rect x="628" y="186" width="194" height="10" rx="2" fill="#7b5638"/>
