@@ -1,10 +1,8 @@
-<div align="center">
-
 <a href="https://aadya-portfolio-five.vercel.app/">
-  <img src="./cards/hero.svg" width="100%" alt="Hey, I'm Aadya" />
+  <img src="./cards/room.svg" width="100%" alt="Aadya's live cozy dev room" />
 </a>
 
-<br />
+<sub>The window reflects live weather in Bengaluru. The monitor scrolls my latest commits. The shelf holds a book for each language I build with.</sub>
 
 <p>
   <a href="https://aadya-portfolio-five.vercel.app/">Portfolio</a> &nbsp;·&nbsp;
@@ -12,10 +10,6 @@
   <a href="mailto:aadyagoraya02@gmail.com">Email</a>
 </p>
 
-<img src="./cards/bento.svg" width="100%" alt="GitHub contributions and stack" />
+<img src="./cards/about.svg" width="100%" alt="About Aadya Singh" />
 
-<br />
-
-<img src="./cards/flappy-duck.svg" width="100%" alt="Flappy Duck" />
-
-</div>
+<img src="./cards/stats.svg" width="100%" alt="GitHub statistics" />

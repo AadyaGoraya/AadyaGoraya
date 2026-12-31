@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 3 clean, minimal sage-and-moss SVG cards for AadyaGoraya's GitHub profile."""
+"""Generate AadyaGoraya's cozy live pixel-art dev room + About + Stats SVGs."""
 
 import base64
 import datetime as dt
@@ -7,88 +7,198 @@ import html
 import json
 import os
 import urllib.request
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CARDS_DIR = ROOT / "cards"
 ASSETS_DIR = ROOT / "assets"
 USERNAME = "AadyaGoraya"
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
-# Calm sage & deep moss editorial palette (matches aadya-portfolio-five.vercel.app)
-CARD = "#171b16"
-BORDER = "#2a3228"
-RULE = "#252c23"
+# Cozy moss-slate & warm wood palette (harmonizes with aadya-portfolio-five.vercel.app)
+CARD = "#141816"
+BORDER = "#29312b"
+WALL = "#191f1c"
+WALL_TOP = "#141a17"
+FLOOR = "#1d1a16"
+FLOOR_TRIM = "#2e2822"
+DESK_TOP = "#6e523a"
+DESK_FRONT = "#523c2a"
+DESK_LEG = "#3b2b1e"
 CREAM = "#f2efe6"
 SAGE = "#bcc3ad"
-SAGE_BRIGHT = "#d3dbc4"
-SAGE_MUTED = "#899382"
-SAGE_DIM = "#576252"
+SAGE_BRIGHT = "#d2dac3"
+SAGE_MUTED = "#8d9688"
+SAGE_DIM = "#5c6659"
 TERRA = "#d46a5f"
-DUCK_BODY = "#f2ead6"
-DUCK_WING = "#ddd2b7"
-DUCK_BEAK = "#d9825b"
-PIPE_FILL = "#3e4c37"
-PIPE_CAP = "#506147"
-PIPE_HI = "#677c5b"
+GOLD = "#e2c07a"
+LAMP_GLOW = "#f6d88b"
 
 SERIF = "Georgia, 'Iowan Old Style', 'Palatino Linotype', serif"
 SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace"
 
-HEAT_COLORS = ["#222820", "#42503a", "#6f845e", "#bcc3ad", "#d46a5f"]
+LANG_COLORS = {
+    "HTML": "#d46a5f",
+    "JavaScript": "#e2c07a",
+    "Python": "#6f9f6d",
+    "TypeScript": "#6b9ec4",
+    "Java": "#c97b54",
+    "CSS": "#9e88c2",
+    "Jupyter Notebook": "#d9935c",
+    "SQL": "#85a89b",
+}
 
 
 def esc(text: str) -> str:
     return html.escape(str(text), quote=True)
 
 
-def heat_level(count: int) -> int:
-    if count <= 0:
-        return 0
-    if count <= 2:
-        return 1
-    if count <= 5:
-        return 2
-    if count <= 10:
-        return 3
-    return 4
+def fetch_json(url, data=None, headers=None, timeout=15):
+    req = urllib.request.Request(url, data=data, headers=headers or {"User-Agent": "AadyaGoraya-room"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode())
 
 
-def fetch_live_data():
+def fetch_weather():
+    """Live Bengaluru weather from Open-Meteo (with graceful fallback)."""
+    url = (
+        "https://api.open-meteo.com/v1/forecast"
+        "?latitude=12.9716&longitude=77.5946"
+        "&current=temperature_2m,weather_code,is_day"
+        "&timezone=Asia%2FKolkata"
+    )
+    try:
+        cur = fetch_json(url)["current"]
+        return {
+            "temp": round(float(cur.get("temperature_2m", 24))),
+            "code": int(cur.get("weather_code", 2)),
+            "is_day": int(cur.get("is_day", 1)),
+        }
+    except Exception:
+        now = dt.datetime.now(IST)
+        return {"temp": 24, "code": 2, "is_day": 1 if 6 <= now.hour < 18 else 0}
+
+
+def weather_label(code: int, is_day: int) -> tuple[str, str]:
+    if code in (95, 96, 99):
+        return "STORM", "storm"
+    if code in (51, 53, 55, 61, 63, 65, 80, 81, 82):
+        return "RAIN", "rain"
+    if code in (45, 48):
+        return "FOG", "cloudy"
+    if code in (1, 2, 3):
+        return "CLOUDY" if code == 3 else "PARTLY CLOUDY", "cloudy"
+    return ("CLEAR" if is_day else "CLEAR NIGHT"), "clear"
+
+
+def fetch_github():
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if token:
-        query = """
-        query($login: String!) {
-          user(login: $login) {
-            publicRepos: repositories(privacy: PUBLIC, isFork: false) { totalCount }
-            contributionsCollection {
-              contributionCalendar {
-                totalContributions
-                weeks {
-                  contributionDays { date contributionCount }
+    if not token:
+        raise RuntimeError("GITHUB_TOKEN is required to fetch live GitHub data.")
+
+    query = """
+    query($login: String!) {
+      user(login: $login) {
+        followers { totalCount }
+        publicRepos: repositories(privacy: PUBLIC, isFork: false) { totalCount }
+        contributionsCollection {
+          totalPullRequestContributions
+          contributionCalendar {
+            totalContributions
+            weeks {
+              contributionDays { date contributionCount }
+            }
+          }
+        }
+        recentRepos: repositories(first: 12, privacy: PUBLIC, isFork: false, orderBy: {field: PUSHED_AT, direction: DESC}) {
+          nodes {
+            name
+            defaultBranchRef {
+              target {
+                ... on Commit {
+                  history(first: 3) {
+                    nodes { messageHeadline committedDate }
+                  }
                 }
               }
             }
           }
         }
-        """
-        req = urllib.request.Request(
-            "https://api.github.com/graphql",
-            data=json.dumps({"query": query, "variables": {"login": USERNAME}}).encode(),
-            headers={
-                "Authorization": f"bearer {token}",
-                "Content-Type": "application/json",
-                "User-Agent": "AadyaGoraya-profile-cards",
-            },
-        )
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            return json.loads(resp.read().decode())["data"]["user"]
+      }
+    }
+    """
+    user_data = fetch_json(
+        "https://api.github.com/graphql",
+        data=json.dumps({"query": query, "variables": {"login": USERNAME}}).encode(),
+        headers={
+            "Authorization": f"bearer {token}",
+            "Content-Type": "application/json",
+            "User-Agent": "AadyaGoraya-room",
+        },
+        timeout=20,
+    )["data"]["user"]
 
-    # Fallback local snapshot if testing offline
-    snap = ROOT / "scripts" / "_snapshot_user.json"
-    if snap.exists():
-        return json.loads(snap.read_text())["data"]["user"]
-    raise RuntimeError("Set GITHUB_TOKEN to fetch live GitHub contribution data.")
+    repos = fetch_json(
+        f"https://api.github.com/users/{USERNAME}/repos?per_page=100&type=owner",
+        headers={
+            "Authorization": f"bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "AadyaGoraya-room",
+        },
+        timeout=20,
+    )
+    return user_data, repos
+
+
+def compute_stats(user_data):
+    cal = user_data["contributionsCollection"]["contributionCalendar"]
+    days = [d for w in cal["weeks"] for d in w["contributionDays"]]
+    total = cal["totalContributions"]
+    public_repos = user_data["publicRepos"]["totalCount"]
+    active_days = sum(1 for d in days if d["contributionCount"] > 0)
+    max_day = max(d["contributionCount"] for d in days) if days else 0
+
+    longest = 0
+    run = 0
+    for d in days:
+        if d["contributionCount"] > 0:
+            run += 1
+            longest = max(longest, run)
+        else:
+            run = 0
+
+    return {
+        "total": total,
+        "repos": public_repos,
+        "active": active_days,
+        "max_day": max_day,
+        "streak": longest,
+        "followers": user_data["followers"]["totalCount"],
+    }
+
+
+def extract_commits(user_data, limit=7):
+    commits = []
+    for repo in user_data["recentRepos"]["nodes"]:
+        rname = repo["name"]
+        if rname.lower() == USERNAME.lower():
+            continue  # Skip auto-refresh profile bot commits
+        hist = ((repo.get("defaultBranchRef") or {}).get("target") or {}).get("history", {}).get("nodes", [])
+        for h in hist:
+            msg = (h.get("messageHeadline") or "").strip()
+            if not msg:
+                continue
+            commits.append((h.get("committedDate", ""), rname, msg))
+    commits.sort(key=lambda x: x[0], reverse=True)
+    out = []
+    for _, rname, msg in commits[:limit]:
+        line = f"{rname}: {msg}"
+        if len(line) > 30:
+            line = line[:29].rstrip() + "…"
+        out.append(line)
+    return out or ["aadya-portfolio: ship portfolio", "MernNimbus: update cache", "distress-study: add evals"]
 
 
 def avatar_data_uri():
@@ -98,242 +208,338 @@ def avatar_data_uri():
     return "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
 
 
-def make_hero_svg():
-    W, H = 900, 232
-    av = avatar_data_uri()
-    avatar_el = ""
-    if av:
-        avatar_el = f"""
-  <circle cx="752" cy="116" r="78" fill="#21271f" stroke="{SAGE}" stroke-opacity="0.32" stroke-width="1.2"/>
-  <clipPath id="avClip"><circle cx="752" cy="116" r="73"/></clipPath>
-  <image href="{av}" x="679" y="43" width="146" height="146" clip-path="url(#avClip)" preserveAspectRatio="xMidYMid slice"/>"""
+def make_room_svg(weather, commits, lang_counts):
+    W, H = 900, 326
+    now = dt.datetime.now(IST)
+    hour = now.hour
+    minute = now.minute
+    w_label, w_kind = weather_label(weather["code"], weather["is_day"])
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Hey, I'm Aadya">
-  <rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="18" fill="{CARD}" stroke="{BORDER}" stroke-width="1.2"/>
-  <text x="52" y="54" font-family="{MONO}" font-size="10" letter-spacing="1.6" fill="{SAGE_MUTED}">BENGALURU · CLASS OF 2029</text>
-  <text x="50" y="122" font-family="{SERIF}" font-size="54" fill="{CREAM}" letter-spacing="-0.8">Hey, I&#39;m <tspan font-style="italic" fill="{SAGE_BRIGHT}">Aadya.</tspan></text>
-  <text x="52" y="158" font-family="{SANS}" font-size="14.5" fill="{SAGE_MUTED}">CS undergrad at Scaler &amp; BITS Pilani — learning by building.</text>
-  <text x="52" y="182" font-family="{SANS}" font-size="13.5" fill="{SAGE_DIM}">Mostly shipping web apps, experimenting with LLMs, and disappearing into fiction.</text>
-  {avatar_el}
-</svg>
-"""
+    # Sky palette matching live Bengaluru time of day
+    if not weather["is_day"] or hour >= 19 or hour < 5:
+        sky_top, sky_bot = "#0e1522", "#1a2536"
+        is_night = True
+    elif hour >= 17 or hour < 7:
+        sky_top, sky_bot = "#3c435a", "#b57458"
+        is_night = False
+    else:
+        sky_top, sky_bot = ("#465863", "#73868e") if w_kind in ("cloudy", "rain", "storm") else ("#5884a4", "#9ec0cf")
+        is_night = False
 
+    # Window weather elements (window area: x=92..210, y=92..192)
+    win_fx = []
+    if is_night:
+        for sx, sy, sr in [(108, 108, 1.4), (132, 122, 1), (158, 104, 1.3), (192, 118, 1.1), (174, 140, 1)]:
+            win_fx.append(
+                f'<circle cx="{sx}" cy="{sy}" r="{sr}" fill="{CREAM}" opacity="0.8">'
+                f'<animate attributeName="opacity" values="0.85;0.25;0.85" dur="{2.6 + (sx % 3):.1f}s" repeatCount="indefinite"/></circle>'
+            )
+        # Crescent moon
+        win_fx.append(f'<circle cx="178" cy="116" r="11" fill="#f3e9c8"/>')
+        win_fx.append(f'<circle cx="183" cy="112" r="9.5" fill="{sky_top}"/>')
+    else:
+        # Sun glow
+        sun_op = "0.55" if w_kind in ("cloudy", "rain", "storm") else "0.95"
+        win_fx.append(f'<circle cx="180" cy="116" r="13" fill="#f6d88b" opacity="{sun_op}"/>')
 
-def make_bento_svg(user_data):
-    W, H = 900, 266
-    cal = user_data["contributionsCollection"]["contributionCalendar"]
-    total = cal["totalContributions"]
-    weeks = cal["weeks"]
-    days = [d for w in weeks for d in w["contributionDays"]]
-    public_repos = user_data["publicRepos"]["totalCount"]
-    active_days = sum(1 for d in days if d["contributionCount"] > 0)
-    busiest = max(d["contributionCount"] for d in days) if days else 0
+    if w_kind in ("cloudy", "rain", "storm"):
+        win_fx.append(f"""
+      <g fill="{ '#cfd6d9' if not is_night else '#4b5666' }" opacity="0.72">
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="-8 0;16 0;-8 0" dur="14s" repeatCount="indefinite"/>
+          <rect x="100" y="122" width="46" height="14" rx="7"/>
+          <rect x="112" y="114" width="24" height="12" rx="6"/>
+        </g>
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="10 0;-12 0;10 0" dur="18s" repeatCount="indefinite"/>
+          <rect x="150" y="138" width="48" height="12" rx="6"/>
+          <rect x="162" y="131" width="22" height="10" rx="5"/>
+        </g>
+      </g>""")
 
-    # Clean spacious heatmap
-    cell = 11.4
-    gap = 3.5
-    step = cell + gap
-    start_x = 56
-    start_y = 104
-
-    cells = []
-    months = []
-    seen = set()
-    for wi, w in enumerate(weeks[-53:]):
-        cx = start_x + wi * step
-        wdays = w["contributionDays"]
-        if wdays:
-            d0 = dt.date.fromisoformat(wdays[0]["date"])
-            mk = (d0.year, d0.month)
-            if d0.day <= 7 and mk not in seen:
-                seen.add(mk)
-                months.append(
-                    f'<text x="{cx:.1f}" y="{start_y - 10}" font-family="{MONO}" font-size="8.8" fill="{SAGE_DIM}">{d0.strftime("%b")}</text>'
-                )
-        for di, d in enumerate(wdays):
-            cnt = d["contributionCount"]
-            col = HEAT_COLORS[heat_level(cnt)]
-            cy = start_y + di * step
-            cells.append(
-                f'<rect x="{cx:.1f}" y="{cy:.1f}" width="{cell}" height="{cell}" rx="2.6" fill="{col}">'
-                f'<title>{d["date"]}: {cnt}</title></rect>'
+    if w_kind in ("rain", "storm"):
+        for ri, rx in enumerate([108, 126, 144, 162, 180, 196]):
+            delay = f"{ri * 0.22:.2f}s"
+            win_fx.append(
+                f'<rect x="{rx}" y="94" width="1.6" height="11" rx="0.8" fill="#a8c9de" opacity="0.75">'
+                f'<animate attributeName="y" values="94;186" dur="0.95s" begin="{delay}" repeatCount="indefinite"/>'
+                f'</rect>'
             )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub contributions and stack">
-  <rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="18" fill="{CARD}" stroke="{BORDER}" stroke-width="1.2"/>
+    # Distant Bengaluru skyline silhouette inside window
+    win_fx.append(
+        '<path d="M92 192 V170 H108 V160 H122 V174 H136 V152 H152 V172 H166 V164 H182 V176 H198 V162 H210 V192 Z" '
+        f'fill="{"#0c1118" if is_night else "#2c383a"}" opacity="0.85"/>'
+    )
 
-  <!-- Minimal top row -->
-  <text x="52" y="50" font-family="{SERIF}" font-size="30" fill="{CREAM}">{total} contributions <tspan font-style="italic" fill="{SAGE_BRIGHT}">this year.</tspan></text>
+    # Wall clock angles (center cx=772, cy=88)
+    min_angle = minute * 6
+    hr_angle = (hour % 12) * 30 + minute * 0.5
 
-  <g text-anchor="end">
-    <text x="692" y="45" font-family="{SERIF}" font-size="24" fill="{CREAM}">{public_repos}</text>
-    <text x="692" y="59" font-family="{MONO}" font-size="8.5" letter-spacing="0.9" fill="{SAGE_DIM}">REPOS</text>
+    # Monitor scrolling commits (screen interior: x=382..556, y=132..204)
+    term_lines = ["$ git log --oneline"] + commits
+    scroll_items = term_lines + term_lines[:4]
+    line_svg = []
+    for i, txt in enumerate(scroll_items):
+        is_cmd = txt.startswith("$ ")
+        col = "#9ec28f" if is_cmd else "#c6cebe"
+        line_svg.append(
+            f'<text x="388" y="{146 + i * 13}" font-family="{MONO}" font-size="8.0" fill="{col}">{esc(txt)}</text>'
+        )
+    scroll_dist = len(term_lines) * 13
 
-    <text x="772" y="45" font-family="{SERIF}" font-size="24" fill="{TERRA}">{busiest}</text>
-    <text x="772" y="59" font-family="{MONO}" font-size="8.5" letter-spacing="0.9" fill="{SAGE_DIM}">MAX DAY</text>
+    # Bookshelf books (one book per real public repo language)
+    shelf_books = []
+    bx = 640
+    top_langs = lang_counts.most_common(7)
+    max_c = top_langs[0][1] if top_langs else 1
+    for i, (lang, cnt) in enumerate(top_langs):
+        bw = 14 if i == 0 else (12 if cnt >= 2 else 10)
+        bh = 24 + int((cnt / max_c) * 18)
+        col = LANG_COLORS.get(lang, SAGE)
+        shelf_books.append(
+            f'<rect x="{bx}" y="{186 - bh}" width="{bw}" height="{bh}" rx="1.5" fill="{col}">'
+            f'<title>{esc(lang)}: {cnt} repos</title></rect>'
+            f'<rect x="{bx + 2}" y="{186 - bh + 5}" width="{max(2, bw - 4)}" height="2" fill="#ffffff" opacity="0.35"/>'
+        )
+        bx += bw + 4
 
-    <text x="848" y="45" font-family="{SERIF}" font-size="24" fill="{SAGE_BRIGHT}">{active_days}</text>
-    <text x="848" y="59" font-family="{MONO}" font-size="8.5" letter-spacing="0.9" fill="{SAGE_DIM}">ACTIVE DAYS</text>
-  </g>
+    # Extra decorative leaning book + plant pot on shelf
+    if bx < 780:
+        shelf_books.append(f'<rect x="{bx + 8}" y="172" width="16" height="14" rx="2" fill="#8e6c56"/>')
+        shelf_books.append(f'<ellipse cx="{bx + 16}" cy="168" rx="10" ry="6" fill="#61855c"/>')
 
-  <line x1="52" y1="74" x2="848" y2="74" stroke="{RULE}" stroke-width="1"/>
-  {''.join(months)}
-  {''.join(cells)}
+    # Ambient steam particles above mug (mug center x=594, y=206)
+    steam_svg = ""
+    for si, (sx, dur, delay) in enumerate([(590, 2.4, 0.0), (596, 2.8, 0.9), (601, 2.6, 1.6)]):
+        steam_svg += (
+            f'<rect x="{sx}" y="198" width="2.2" height="6" rx="1.1" fill="{CREAM}" opacity="0">'
+            f'<animate attributeName="y" values="199;178" dur="{dur}s" begin="{delay}s" repeatCount="indefinite"/>'
+            f'<animate attributeName="opacity" values="0;0.5;0" dur="{dur}s" begin="{delay}s" repeatCount="indefinite"/>'
+            f'</rect>'
+        )
 
-  <line x1="52" y1="220" x2="848" y2="220" stroke="{RULE}" stroke-width="1"/>
-  <text x="52" y="244" font-family="{MONO}" font-size="9.5" letter-spacing="1.1" fill="{SAGE_DIM}">STACK</text>
-  <text x="116" y="244" font-family="{SANS}" font-size="11.8" fill="{SAGE_MUTED}">Python · Java · TypeScript · JavaScript · Next.js 15 · React · Node.js · Express · MongoDB · PostgreSQL · Jest · Pytest · Cursor</text>
-</svg>
-"""
+    time_str = now.strftime("%I:%M %p IST").lstrip("0")
 
-
-def make_flappy_duck_svg():
-    """Minimal, cozy animated Flappy Duck gliding smoothly through sage pipes."""
-    W, H = 900, 224
-    dur = 8.0
-
-    def pipe_pair(idx, gap_y, gap_h, delay):
-        pw = 46
-        cap_w = 54
-        cap_h = 12
-        top_h = gap_y - gap_h / 2
-        bot_y = gap_y + gap_h / 2
-        bot_h = H - 22 - bot_y
-        return f"""
-    <g>
-      <animateTransform attributeName="transform" type="translate" from="960 0" to="-90 0" dur="{dur}s" begin="-{delay:.2f}s" repeatCount="indefinite"/>
-      <!-- Top pipe -->
-      <rect x="4" y="0" width="{pw}" height="{max(8, top_h - cap_h):.1f}" fill="{PIPE_FILL}" rx="2"/>
-      <rect x="8" y="0" width="8" height="{max(8, top_h - cap_h):.1f}" fill="{PIPE_HI}" opacity="0.26"/>
-      <rect x="0" y="{top_h - cap_h:.1f}" width="{cap_w}" height="{cap_h}" rx="4" fill="{PIPE_CAP}"/>
-      <!-- Bottom pipe -->
-      <rect x="4" y="{bot_y + cap_h:.1f}" width="{pw}" height="{max(8, bot_h - cap_h):.1f}" fill="{PIPE_FILL}" rx="2"/>
-      <rect x="8" y="{bot_y + cap_h:.1f}" width="8" height="{max(8, bot_h - cap_h):.1f}" fill="{PIPE_HI}" opacity="0.26"/>
-      <rect x="0" y="{bot_y:.1f}" width="{cap_w}" height="{cap_h}" rx="4" fill="{PIPE_CAP}"/>
-    </g>"""
-
-    # Pipe travel is 1050px in 8.0s (~131.25 px/s); duck sits at x=210 (arrives after ~750px -> 5.71s into each pipe's cycle)
-    pipes_cfg = [
-        (0, 108, 76, 0.0),   # gap centered at y=108
-        (1, 86,  76, 2.0),   # higher gap
-        (2, 126, 76, 4.0),   # lower gap
-        (3, 100, 76, 6.0),   # mid gap
-    ]
-    pipes_svg = "".join(pipe_pair(*cfg) for cfg in pipes_cfg)
-
-    # Compute exact duck y path synced to pass cleanly through every pipe gap center at x=210!
-    # At t=0: pipe0 is at x=960, pipe1=697, pipe2=435, pipe3=172 (just passed!).
-    # Exact times when each pipe center (x+27) crosses x=210:
-    # pipe_x(t) = 960 - 1050 * ((t + delay) % 8) / 8
-    # crossing when (t + delay) % 8 = (960 + 27 - 210) / 131.25 = 5.92s
-    crossings = [
-        (0.00, 102),
-        (1.92, 126),  # pipe 2 (delay=4.0) -> (1.92+4)=5.92
-        (2.45, 118),
-        (3.92, 86),   # pipe 1 (delay=2.0) -> (3.92+2)=5.92
-        (4.55, 96),
-        (5.92, 108),  # pipe 0 (delay=0.0) -> 5.92
-        (6.65, 112),
-        (7.92, 100),  # pipe 3 (delay=6.0) -> (7.92+6)%8=5.92
-        (8.00, 102),
-    ]
-    y_vals = ";".join(f"{y}" for _, y in crossings)
-    y_kt = ";".join(f"{t/dur:.3f}" for t, _ in crossings)
-    rot_vals = "0;10;-14;-10;8;4;-6;0;0"
-
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Flappy Duck animation">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Aadya's live cozy dev room">
   <defs>
-    <clipPath id="gameClip">
-      <rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="18"/>
-    </clipPath>
+    <clipPath id="roomClip"><rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="18"/></clipPath>
+    <clipPath id="winClip"><rect x="92" y="92" width="118" height="100" rx="2"/></clipPath>
+    <clipPath id="scrClip"><rect x="382" y="132" width="176" height="72" rx="2"/></clipPath>
     <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#191e18"/>
-      <stop offset="100%" stop-color="#21281f"/>
+      <stop offset="0%" stop-color="{sky_top}"/>
+      <stop offset="100%" stop-color="{sky_bot}"/>
+    </linearGradient>
+    <radialGradient id="lampLight" cx="50%" cy="15%" r="85%">
+      <stop offset="0%" stop-color="{LAMP_GLOW}" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="{LAMP_GLOW}" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{WALL_TOP}"/>
+      <stop offset="100%" stop-color="{WALL}"/>
     </linearGradient>
   </defs>
 
-  <g clip-path="url(#gameClip)">
-    <rect x="0" y="0" width="{W}" height="{H}" fill="url(#skyGrad)"/>
+  <g clip-path="url(#roomClip)">
+    <!-- Wall & wooden floor -->
+    <rect x="0" y="0" width="{W}" height="276" fill="url(#wallGrad)"/>
+    <rect x="0" y="276" width="{W}" height="50" fill="{FLOOR}"/>
+    <rect x="0" y="272" width="{W}" height="6" fill="{FLOOR_TRIM}"/>
 
-    <!-- Soft drifting sage clouds -->
-    <g fill="{SAGE}" opacity="0.065">
+    <!-- Subtle floorboard lines -->
+    <line x1="0" y1="296" x2="{W}" y2="296" stroke="#28221c" stroke-width="1"/>
+    <line x1="180" y1="278" x2="180" y2="296" stroke="#28221c" stroke-width="1"/>
+    <line x1="460" y1="296" x2="460" y2="326" stroke="#28221c" stroke-width="1"/>
+    <line x1="720" y1="278" x2="720" y2="296" stroke="#28221c" stroke-width="1"/>
+
+    <!-- Window with live Bengaluru sky & weather -->
+    <rect x="84" y="84" width="134" height="116" rx="4" fill="#2c332d" stroke="#3c453c" stroke-width="2"/>
+    <g clip-path="url(#winClip)">
+      <rect x="92" y="92" width="118" height="100" fill="url(#skyGrad)"/>
+      {''.join(win_fx)}
+    </g>
+    <!-- Window mullions & sill -->
+    <line x1="151" y1="92" x2="151" y2="192" stroke="#242b26" stroke-width="3.5"/>
+    <line x1="92" y1="142" x2="210" y2="142" stroke="#242b26" stroke-width="3.5"/>
+    <rect x="78" y="198" width="146" height="8" rx="2" fill="#463a2e"/>
+    <!-- Quiet live weather caption under sill -->
+    <text x="151" y="220" text-anchor="middle" font-family="{MONO}" font-size="8.5" letter-spacing="0.8" fill="{SAGE_DIM}">BLR · {weather["temp"]}°C · {w_label}</text>
+
+    <!-- Wall Name Plaque -->
+    <rect x="336" y="48" width="268" height="44" rx="5" fill="#d9d1b8" stroke="#5c4936" stroke-width="3"/>
+    <rect x="342" y="54" width="256" height="32" rx="2" fill="#e8e1cc"/>
+    <text x="470" y="76" text-anchor="middle" font-family="{MONO}" font-size="18.5" font-weight="700" letter-spacing="2.4" fill="#26211c">AADYA SINGH</text>
+
+    <!-- Live IST Wall Clock -->
+    <circle cx="772" cy="88" r="28" fill="#dfd9c5" stroke="#454d42" stroke-width="4"/>
+    <circle cx="772" cy="88" r="2" fill="#22251f"/>
+    <line x1="772" y1="65" x2="772" y2="69" stroke="#4e4b42" stroke-width="2"/>
+    <line x1="772" y1="107" x2="772" y2="111" stroke="#4e4b42" stroke-width="2"/>
+    <line x1="749" y1="88" x2="753" y2="88" stroke="#4e4b42" stroke-width="2"/>
+    <line x1="791" y1="88" x2="795" y2="88" stroke="#4e4b42" stroke-width="2"/>
+    <line x1="772" y1="88" x2="772" y2="73" stroke="#26231d" stroke-width="2.6" stroke-linecap="round" transform="rotate({hr_angle:.1f} 772 88)"/>
+    <line x1="772" y1="88" x2="772" y2="68" stroke="{TERRA}" stroke-width="1.8" stroke-linecap="round" transform="rotate({min_angle:.1f} 772 88)"/>
+    <text x="772" y="130" text-anchor="middle" font-family="{MONO}" font-size="8" letter-spacing="0.6" fill="{SAGE_DIM}">{esc(time_str)}</text>
+
+    <!-- Bookshelf holding one book per language -->
+    <rect x="628" y="186" width="194" height="10" rx="2" fill="{DESK_TOP}"/>
+    <rect x="634" y="196" width="10" height="8" fill="{DESK_LEG}"/>
+    <rect x="806" y="196" width="10" height="8" fill="{DESK_LEG}"/>
+    {''.join(shelf_books)}
+
+    <!-- Warm Lamp Glow Cone -->
+    <polygon points="326,144 358,144 388,218 296,218" fill="url(#lampLight)"/>
+
+    <!-- Wooden Desk -->
+    <rect x="292" y="218" width="338" height="12" rx="2" fill="{DESK_TOP}"/>
+    <rect x="298" y="230" width="326" height="6" fill="{DESK_FRONT}"/>
+    <rect x="306" y="236" width="14" height="58" fill="{DESK_LEG}"/>
+    <rect x="602" y="236" width="14" height="58" fill="{DESK_LEG}"/>
+
+    <!-- Desk Lamp -->
+    <rect x="320" y="212" width="32" height="6" rx="2" fill="#2e332d"/>
+    <rect x="334" y="154" width="4" height="58" fill="#5b6156"/>
+    <polygon points="322,154 356,154 348,136 330,136" fill="{GOLD}"/>
+    <rect x="326" y="154" width="26" height="3" fill="#fff4d1"/>
+
+    <!-- Monitor with scrolling REAL commits -->
+    <rect x="462" y="206" width="16" height="12" fill="#323934"/>
+    <rect x="444" y="214" width="52" height="4" rx="1" fill="#464f48"/>
+    <rect x="374" y="124" width="192" height="88" rx="6" fill="#2e3631" stroke="#485249" stroke-width="2"/>
+    <rect x="382" y="132" width="176" height="72" rx="2" fill="#131915"/>
+    <g clip-path="url(#scrClip)">
       <g>
-        <animateTransform attributeName="transform" type="translate" from="940 0" to="-220 0" dur="28s" repeatCount="indefinite"/>
-        <rect x="0" y="42" width="120" height="22" rx="11"/>
-        <rect x="26" y="30" width="64" height="20" rx="10"/>
+        <animateTransform attributeName="transform" type="translate" from="0 0" to="0 -{scroll_dist}" dur="{max(10, len(term_lines) * 2.2):.1f}s" repeatCount="indefinite"/>
+        {''.join(line_svg)}
       </g>
+    </g>
+    <!-- Subtle blinking status LED -->
+    <circle cx="556" cy="208" r="1.6" fill="#7ec278">
+      <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Ceramic Mug + rising steam -->
+    {steam_svg}
+    <rect x="584" y="202" width="20" height="16" rx="2" fill="{CREAM}"/>
+    <rect x="604" y="205" width="5" height="9" rx="2" fill="none" stroke="{CREAM}" stroke-width="2.5"/>
+    <rect x="584" y="202" width="20" height="3" fill="#6f4e37"/>
+
+    <!-- Cozy Desk Chair -->
+    <rect x="438" y="246" width="64" height="12" rx="4" fill="#353d37"/>
+    <rect x="466" y="258" width="8" height="28" fill="#282f2a"/>
+    <rect x="446" y="286" width="48" height="6" rx="3" fill="#282f2a"/>
+    <rect x="446" y="292" width="6" height="6" rx="2" fill="#1c211d"/>
+    <rect x="488" y="292" width="6" height="6" rx="2" fill="#1c211d"/>
+
+    <!-- Potted pixel plant (between window and desk — zero overlap with weather label) -->
+    <g transform="translate(36 0)">
+      <rect x="196" y="254" width="38" height="30" rx="3" fill="#9a5c44"/>
+      <rect x="192" y="248" width="46" height="8" rx="2" fill="#b46e52"/>
       <g>
-        <animateTransform attributeName="transform" type="translate" from="940 0" to="-220 0" dur="36s" begin="-14s" repeatCount="indefinite"/>
-        <rect x="0" y="88" width="96" height="18" rx="9"/>
-        <rect x="18" y="79" width="52" height="16" rx="8"/>
+        <rect x="213" y="220" width="4" height="28" fill="#4f744b"/>
+        <rect x="196" y="226" width="18" height="9" rx="4" fill="#669160"/>
+        <rect x="216" y="218" width="18" height="9" rx="4" fill="#77a370"/>
+        <rect x="200" y="212" width="15" height="8" rx="4" fill="#5e8758"/>
+        <animateTransform attributeName="transform" type="rotate" values="-1.5 215 248;1.5 215 248;-1.5 215 248" dur="5.5s" repeatCount="indefinite"/>
       </g>
     </g>
 
-    <!-- Scrolling moss pipes -->
-    {pipes_svg}
-
-    <!-- Subtle ground line -->
-    <rect x="0" y="{H-22}" width="{W}" height="22" fill="#232b20"/>
-    <line x1="0" y1="{H-22}" x2="{W}" y2="{H-22}" stroke="#394433" stroke-width="1.5"/>
-
-    <!-- Minimal Flappy Duck gliding smoothly through pipe gaps -->
-    <g transform="translate(210 0)">
-      <g>
-        <animateTransform attributeName="transform" type="translate"
-          values="{';'.join(f'0 {y}' for _, y in crossings)}"
-          keyTimes="{y_kt}" dur="{dur}s" calcMode="spline"
-          keySplines="{';'.join('0.45 0 0.55 1' for _ in range(len(crossings)-1))}"
-          repeatCount="indefinite"/>
-        <g>
-          <animateTransform attributeName="transform" type="rotate"
-            values="{rot_vals}" keyTimes="{y_kt}" dur="{dur}s" repeatCount="indefinite"/>
-          <!-- Duck tail tuft -->
-          <path d="M-19 1 Q-25 -3 -22 -7 Q-18 -4 -14 -4 Z" fill="{DUCK_BODY}"/>
-          <!-- Round cozy body -->
-          <ellipse cx="-2" cy="3" rx="18" ry="13.5" fill="{DUCK_BODY}"/>
-          <!-- Head -->
-          <circle cx="11" cy="-7" r="10.5" fill="{DUCK_BODY}"/>
-          <!-- Little crest feather -->
-          <path d="M9 -17 Q6 -23 11 -21 Q13 -24 14 -17" fill="{DUCK_WING}"/>
-          <!-- Beak -->
-          <path d="M20 -9 L30 -6 L20 -2 Z" fill="{DUCK_BEAK}"/>
-          <!-- Eye -->
-          <circle cx="14.5" cy="-9" r="2.1" fill="#1b2019"/>
-          <circle cx="15.2" cy="-9.7" r="0.7" fill="#ffffff"/>
-          <!-- Rosy cheek -->
-          <circle cx="12" cy="-3.5" r="2.3" fill="#df9fa9" opacity="0.55"/>
-          <!-- Flapping wing -->
-          <g transform="translate(-4 2)">
-            <ellipse cx="0" cy="0" rx="9" ry="5.5" fill="{DUCK_WING}">
-              <animateTransform attributeName="transform" type="rotate" values="-22;28;-22" dur="0.48s" repeatCount="indefinite"/>
-            </ellipse>
-          </g>
-        </g>
-      </g>
+    <!-- Cute sleeping cream duck curled on the floor (right) -->
+    <g transform="translate(716 266)">
+      <ellipse cx="22" cy="14" rx="24" ry="12" fill="#f0e7d1"/>
+      <circle cx="44" cy="6" r="10" fill="#f0e7d1"/>
+      <path d="M52 5 L61 8 L52 11 Z" fill="#d9825b"/>
+      <!-- Closed sleepy eye -->
+      <path d="M44 5 Q47 8 50 5" stroke="#2c261f" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <!-- Folded wing -->
+      <ellipse cx="20" cy="14" rx="12" ry="6" fill="#d9ceaf"/>
+      <!-- Tiny sleeping Zzz -->
+      <text x="58" y="-2" font-family="{MONO}" font-size="9" fill="{SAGE_MUTED}" opacity="0">z
+        <animate attributeName="y" values="-2;-18" dur="3.2s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;0.85;0" dur="3.2s" repeatCount="indefinite"/>
+      </text>
+      <text x="65" y="-10" font-family="{MONO}" font-size="11" fill="{SAGE}" opacity="0">z
+        <animate attributeName="y" values="-10;-28" dur="3.2s" begin="1.1s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;0.85;0" dur="3.2s" begin="1.1s" repeatCount="indefinite"/>
+      </text>
     </g>
-
-    <!-- Quiet corner caption -->
-    <text x="876" y="28" text-anchor="end" font-family="{MONO}" font-size="9.5" letter-spacing="1.2" fill="{SAGE_DIM}">NO BUGS WERE HARMED</text>
   </g>
 
-  <rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="18" fill="none" stroke="{BORDER}" stroke-width="1.2"/>
+  <rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="18" fill="none" stroke="{BORDER}" stroke-width="1.4"/>
+</svg>
+"""
+
+
+def make_about_svg(stats):
+    W, H = 900, 148
+    av = avatar_data_uri()
+    av_el = ""
+    if av:
+        av_el = f"""
+  <clipPath id="avSq"><rect x="752" y="24" width="100" height="100" rx="16"/></clipPath>
+  <rect x="748" y="20" width="108" height="108" rx="19" fill="#202621" stroke="{BORDER}" stroke-width="1.2"/>
+  <image href="{av}" x="752" y="24" width="100" height="100" clip-path="url(#avSq)" preserveAspectRatio="xMidYMid slice"/>"""
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="About Aadya Singh">
+  <rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="16" fill="{CARD}" stroke="{BORDER}" stroke-width="1.2"/>
+  <text x="42" y="38" font-family="{MONO}" font-size="10" letter-spacing="1.4" fill="#7ec278">&gt; ABOUT</text>
+  <text x="42" y="68" font-family="{SANS}" font-size="23" font-weight="700" fill="{CREAM}">Aadya Singh</text>
+  <text x="42" y="92" font-family="{SANS}" font-size="13.5" fill="{SAGE_MUTED}">CS undergrad at Scaler &amp; BITS Pilani — learning by building.</text>
+  <text x="42" y="111" font-family="{SANS}" font-size="13" fill="#6f796c">Shipping web apps, exploring LLMs, and disappearing into fiction.</text>
+  <text x="42" y="131" font-family="{MONO}" font-size="10" fill="{SAGE_DIM}">Bengaluru · Class of 2029 · {stats["repos"]} repositories · {stats["total"]} contributions</text>
+  {av_el}
+</svg>
+"""
+
+
+def make_stats_svg(stats):
+    W, H = 900, 82
+    items = [
+        (str(stats["total"]), "CONTRIBUTIONS", CREAM),
+        (str(stats["repos"]), "PUBLIC REPOS", SAGE_BRIGHT),
+        (str(stats["max_day"]), "BUSIEST DAY", TERRA),
+        (f"{stats['streak']}D", "BEST STREAK", GOLD),
+    ]
+    cw = W / len(items)
+    cells = []
+    for i, (val, lbl, col) in enumerate(items):
+        x = i * cw
+        if i > 0:
+            cells.append(f'<line x1="{x:.1f}" y1="18" x2="{x:.1f}" y2="{H-18}" stroke="{BORDER}" stroke-width="1"/>')
+        cells.append(
+            f'<text x="{x + 36:.1f}" y="44" font-family="{MONO}" font-size="26" font-weight="700" fill="{col}">{esc(val)}</text>'
+            f'<text x="{x + 36:.1f}" y="62" font-family="{MONO}" font-size="9.5" letter-spacing="1.2" fill="{SAGE_DIM}">{esc(lbl)}</text>'
+        )
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub statistics">
+  <rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="14" fill="{CARD}" stroke="{BORDER}" stroke-width="1.2"/>
+  {''.join(cells)}
 </svg>
 """
 
 
 def main():
     CARDS_DIR.mkdir(parents=True, exist_ok=True)
-    # Remove old cluttered cards if present
-    for old in ["stack.svg", "projects.svg", "heatmap.svg", "analytics.svg", "shooter.svg"]:
+    # Clean out previous card styles
+    for old in ["hero.svg", "bento.svg", "flappy-duck.svg", "stack.svg", "projects.svg", "heatmap.svg", "analytics.svg", "shooter.svg"]:
         p = CARDS_DIR / old
         if p.exists():
             p.unlink()
 
-    user_data = fetch_live_data()
+    weather = fetch_weather()
+    user_data, repos = fetch_github()
+    stats = compute_stats(user_data)
+    commits = extract_commits(user_data, limit=7)
+
+    lang_counts = Counter()
+    for r in repos:
+        if not r.get("fork") and r.get("language"):
+            lang_counts[r["language"]] += 1
+
     outputs = {
-        "hero.svg": make_hero_svg(),
-        "bento.svg": make_bento_svg(user_data),
-        "flappy-duck.svg": make_flappy_duck_svg(),
+        "room.svg": make_room_svg(weather, commits, lang_counts),
+        "about.svg": make_about_svg(stats),
+        "stats.svg": make_stats_svg(stats),
     }
     for name, content in outputs.items():
         (CARDS_DIR / name).write_text(content, encoding="utf-8")
