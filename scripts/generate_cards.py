@@ -16,19 +16,19 @@ ASSETS_DIR = ROOT / "assets"
 USERNAME = "AadyaGoraya"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
-# Midnight slate-navy GitHub dark theme (matching asamassekou10 reference)
-CARD = "#11161f"
-BORDER = "#242c3b"
-WALL = "#1a2030"
-WALL_TOP = "#121724"
-FLOOR = "#13161e"
-FLOOR_TRIM = "#262d3d"
-DESK_TOP = "#755132"
-DESK_FRONT = "#523823"
-DESK_LEG = "#3a2718"
+# Exact midnight navy + warm espresso palette matching reference screenshot
+CARD = "#0f141e"
+BORDER = "#242c3e"
+WALL = "#1b2235"
+WALL_TOP = "#141a29"
+FLOOR = "#231a15"
+FLOOR_TRIM = "#33251d"
+DESK_TOP = "#7b5638"
+DESK_FRONT = "#5a3d27"
+DESK_LEG = "#412b1c"
 CREAM = "#edf2f7"
 SAGE = "#79c0ff"
-SAGE_BRIGHT = "#a5d6ff"
+SAGE_BRIGHT = "#e6edf3"
 SAGE_MUTED = "#8b949e"
 SAGE_DIM = "#6e7681"
 TERRA = "#f78166"
@@ -482,7 +482,7 @@ def make_about_svg(stats):
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="About Aadya Singh">
   <rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="16" fill="{CARD}" stroke="{BORDER}" stroke-width="1.2"/>
-  <text x="42" y="38" font-family="{MONO}" font-size="10" letter-spacing="1.4" fill="#58a6ff">&gt; ABOUT</text>
+  <text x="42" y="38" font-family="{MONO}" font-size="10" letter-spacing="1.4" fill="#6fb981">&gt; ABOUT</text>
   <text x="42" y="68" font-family="{SANS}" font-size="23" font-weight="700" fill="{CREAM}">Aadya Singh</text>
   <text x="42" y="92" font-family="{SANS}" font-size="13.5" fill="{SAGE_MUTED}">CS undergrad at Scaler &amp; BITS Pilani — learning by building.</text>
   <text x="42" y="111" font-family="{SANS}" font-size="13" fill="#768390">Shipping web apps, exploring LLMs, and disappearing into fiction.</text>
@@ -496,9 +496,9 @@ def make_stats_svg(stats):
     W, H = 900, 82
     items = [
         (str(stats["total"]), "CONTRIBUTIONS", CREAM),
-        (str(stats["repos"]), "PUBLIC REPOS", SAGE_BRIGHT),
-        (str(stats["max_day"]), "BUSIEST DAY", GOLD),
-        (f"{stats['streak']}D", "BEST STREAK", TERRA),
+        (str(stats["repos"]), "PUBLIC REPOS", CREAM),
+        (str(stats["max_day"]), "BUSIEST DAY", CREAM),
+        (f"{stats['streak']}D", "BEST STREAK", CREAM),
     ]
     cw = W / len(items)
     cells = []
