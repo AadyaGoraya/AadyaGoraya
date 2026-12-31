@@ -52,7 +52,7 @@
     <line x1="92" y1="142" x2="210" y2="142" stroke="#1d2332" stroke-width="3.5"/>
     <rect x="78" y="198" width="146" height="8" rx="2" fill="#3a4052"/>
     <!-- Quiet live weather caption under sill -->
-    <text x="151" y="220" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="8.5" letter-spacing="0.8" fill="#6e7681">BLR · 21°C · CLOUDY</text>
+    <text x="151" y="220" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="8.5" letter-spacing="0.8" fill="#6e7681">BLR · 18°C · CLOUDY</text>
 
     <!-- Wall Name Plaque -->
     <rect x="336" y="48" width="268" height="44" rx="5" fill="#e6edf3" stroke="#384256" stroke-width="3"/>
@@ -66,9 +66,9 @@
     <line x1="772" y1="107" x2="772" y2="111" stroke="#4e4b42" stroke-width="2"/>
     <line x1="749" y1="88" x2="753" y2="88" stroke="#4e4b42" stroke-width="2"/>
     <line x1="791" y1="88" x2="795" y2="88" stroke="#4e4b42" stroke-width="2"/>
-    <line x1="772" y1="88" x2="772" y2="73" stroke="#26231d" stroke-width="2.6" stroke-linecap="round" transform="rotate(313.5 772 88)"/>
-    <line x1="772" y1="88" x2="772" y2="68" stroke="#f78166" stroke-width="1.8" stroke-linecap="round" transform="rotate(162.0 772 88)"/>
-    <text x="772" y="130" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="8" letter-spacing="0.6" fill="#6e7681">10:27 PM IST</text>
+    <line x1="772" y1="88" x2="772" y2="73" stroke="#26231d" stroke-width="2.6" stroke-linecap="round" transform="rotate(138.0 772 88)"/>
+    <line x1="772" y1="88" x2="772" y2="68" stroke="#f78166" stroke-width="1.8" stroke-linecap="round" transform="rotate(216.0 772 88)"/>
+    <text x="772" y="130" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="8" letter-spacing="0.6" fill="#6e7681">4:36 AM IST</text>
 
     <!-- Bookshelf holding one book per language -->
     <rect x="628" y="186" width="194" height="10" rx="2" fill="#7b5638"/>
