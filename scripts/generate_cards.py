@@ -16,38 +16,38 @@ ASSETS_DIR = ROOT / "assets"
 USERNAME = "AadyaGoraya"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
-# Cozy moss-slate & warm wood palette (harmonizes with aadya-portfolio-five.vercel.app)
-CARD = "#141816"
-BORDER = "#29312b"
-WALL = "#191f1c"
-WALL_TOP = "#141a17"
-FLOOR = "#1d1a16"
-FLOOR_TRIM = "#2e2822"
-DESK_TOP = "#6e523a"
-DESK_FRONT = "#523c2a"
-DESK_LEG = "#3b2b1e"
-CREAM = "#f2efe6"
-SAGE = "#bcc3ad"
-SAGE_BRIGHT = "#d2dac3"
-SAGE_MUTED = "#8d9688"
-SAGE_DIM = "#5c6659"
-TERRA = "#d46a5f"
-GOLD = "#e2c07a"
-LAMP_GLOW = "#f6d88b"
+# Midnight slate-navy GitHub dark theme (matching asamassekou10 reference)
+CARD = "#11161f"
+BORDER = "#242c3b"
+WALL = "#1a2030"
+WALL_TOP = "#121724"
+FLOOR = "#13161e"
+FLOOR_TRIM = "#262d3d"
+DESK_TOP = "#755132"
+DESK_FRONT = "#523823"
+DESK_LEG = "#3a2718"
+CREAM = "#edf2f7"
+SAGE = "#79c0ff"
+SAGE_BRIGHT = "#a5d6ff"
+SAGE_MUTED = "#8b949e"
+SAGE_DIM = "#6e7681"
+TERRA = "#f78166"
+GOLD = "#f2c15c"
+LAMP_GLOW = "#f6d379"
 
 SERIF = "Georgia, 'Iowan Old Style', 'Palatino Linotype', serif"
 SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace"
 
 LANG_COLORS = {
-    "HTML": "#d46a5f",
-    "JavaScript": "#e2c07a",
-    "Python": "#6f9f6d",
-    "TypeScript": "#6b9ec4",
-    "Java": "#c97b54",
-    "CSS": "#9e88c2",
-    "Jupyter Notebook": "#d9935c",
-    "SQL": "#85a89b",
+    "HTML": "#f78166",
+    "JavaScript": "#f2c15c",
+    "Python": "#58a6ff",
+    "TypeScript": "#3178c6",
+    "Java": "#e07a5f",
+    "CSS": "#a371f7",
+    "Jupyter Notebook": "#ffa657",
+    "SQL": "#56d4dd",
 }
 
 
@@ -202,7 +202,7 @@ def extract_commits(user_data, limit=7):
 
 
 def avatar_data_uri():
-    path = ASSETS_DIR / "avatar-circle.jpg"
+    path = ASSETS_DIR / "aadya-photo.jpg"
     if not path.exists():
         return ""
     return "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
@@ -282,7 +282,7 @@ def make_room_svg(weather, commits, lang_counts):
     line_svg = []
     for i, txt in enumerate(scroll_items):
         is_cmd = txt.startswith("$ ")
-        col = "#9ec28f" if is_cmd else "#c6cebe"
+        col = "#79c0ff" if is_cmd else "#b1bac4"
         line_svg.append(
             f'<text x="388" y="{146 + i * 13}" font-family="{MONO}" font-size="8.0" fill="{col}">{esc(txt)}</text>'
         )
@@ -353,22 +353,22 @@ def make_room_svg(weather, commits, lang_counts):
     <line x1="720" y1="278" x2="720" y2="296" stroke="#28221c" stroke-width="1"/>
 
     <!-- Window with live Bengaluru sky & weather -->
-    <rect x="84" y="84" width="134" height="116" rx="4" fill="#2c332d" stroke="#3c453c" stroke-width="2"/>
+    <rect x="84" y="84" width="134" height="116" rx="4" fill="#232a3a" stroke="#364057" stroke-width="2"/>
     <g clip-path="url(#winClip)">
       <rect x="92" y="92" width="118" height="100" fill="url(#skyGrad)"/>
       {''.join(win_fx)}
     </g>
     <!-- Window mullions & sill -->
-    <line x1="151" y1="92" x2="151" y2="192" stroke="#242b26" stroke-width="3.5"/>
-    <line x1="92" y1="142" x2="210" y2="142" stroke="#242b26" stroke-width="3.5"/>
-    <rect x="78" y="198" width="146" height="8" rx="2" fill="#463a2e"/>
+    <line x1="151" y1="92" x2="151" y2="192" stroke="#1d2332" stroke-width="3.5"/>
+    <line x1="92" y1="142" x2="210" y2="142" stroke="#1d2332" stroke-width="3.5"/>
+    <rect x="78" y="198" width="146" height="8" rx="2" fill="#3a4052"/>
     <!-- Quiet live weather caption under sill -->
     <text x="151" y="220" text-anchor="middle" font-family="{MONO}" font-size="8.5" letter-spacing="0.8" fill="{SAGE_DIM}">BLR · {weather["temp"]}°C · {w_label}</text>
 
     <!-- Wall Name Plaque -->
-    <rect x="336" y="48" width="268" height="44" rx="5" fill="#d9d1b8" stroke="#5c4936" stroke-width="3"/>
-    <rect x="342" y="54" width="256" height="32" rx="2" fill="#e8e1cc"/>
-    <text x="470" y="76" text-anchor="middle" font-family="{MONO}" font-size="18.5" font-weight="700" letter-spacing="2.4" fill="#26211c">AADYA SINGH</text>
+    <rect x="336" y="48" width="268" height="44" rx="5" fill="#e6edf3" stroke="#384256" stroke-width="3"/>
+    <rect x="342" y="54" width="256" height="32" rx="2" fill="#f3f6fa"/>
+    <text x="470" y="76" text-anchor="middle" font-family="{MONO}" font-size="18.5" font-weight="700" letter-spacing="2.4" fill="#0d1117">AADYA SINGH</text>
 
     <!-- Live IST Wall Clock -->
     <circle cx="772" cy="88" r="28" fill="#dfd9c5" stroke="#454d42" stroke-width="4"/>
@@ -403,10 +403,10 @@ def make_room_svg(weather, commits, lang_counts):
     <rect x="326" y="154" width="26" height="3" fill="#fff4d1"/>
 
     <!-- Monitor with scrolling REAL commits -->
-    <rect x="462" y="206" width="16" height="12" fill="#323934"/>
-    <rect x="444" y="214" width="52" height="4" rx="1" fill="#464f48"/>
-    <rect x="374" y="124" width="192" height="88" rx="6" fill="#2e3631" stroke="#485249" stroke-width="2"/>
-    <rect x="382" y="132" width="176" height="72" rx="2" fill="#131915"/>
+    <rect x="462" y="206" width="16" height="12" fill="#2a3244"/>
+    <rect x="444" y="214" width="52" height="4" rx="1" fill="#3a455c"/>
+    <rect x="374" y="124" width="192" height="88" rx="6" fill="#262f42" stroke="#404c66" stroke-width="2"/>
+    <rect x="382" y="132" width="176" height="72" rx="2" fill="#0d1320"/>
     <g clip-path="url(#scrClip)">
       <g>
         <animateTransform attributeName="transform" type="translate" from="0 0" to="0 -{scroll_dist}" dur="{max(10, len(term_lines) * 2.2):.1f}s" repeatCount="indefinite"/>
@@ -414,7 +414,7 @@ def make_room_svg(weather, commits, lang_counts):
       </g>
     </g>
     <!-- Subtle blinking status LED -->
-    <circle cx="556" cy="208" r="1.6" fill="#7ec278">
+    <circle cx="556" cy="208" r="1.6" fill="#58a6ff">
       <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite"/>
     </circle>
 
@@ -482,10 +482,10 @@ def make_about_svg(stats):
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="About Aadya Singh">
   <rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="16" fill="{CARD}" stroke="{BORDER}" stroke-width="1.2"/>
-  <text x="42" y="38" font-family="{MONO}" font-size="10" letter-spacing="1.4" fill="#7ec278">&gt; ABOUT</text>
+  <text x="42" y="38" font-family="{MONO}" font-size="10" letter-spacing="1.4" fill="#58a6ff">&gt; ABOUT</text>
   <text x="42" y="68" font-family="{SANS}" font-size="23" font-weight="700" fill="{CREAM}">Aadya Singh</text>
   <text x="42" y="92" font-family="{SANS}" font-size="13.5" fill="{SAGE_MUTED}">CS undergrad at Scaler &amp; BITS Pilani — learning by building.</text>
-  <text x="42" y="111" font-family="{SANS}" font-size="13" fill="#6f796c">Shipping web apps, exploring LLMs, and disappearing into fiction.</text>
+  <text x="42" y="111" font-family="{SANS}" font-size="13" fill="#768390">Shipping web apps, exploring LLMs, and disappearing into fiction.</text>
   <text x="42" y="131" font-family="{MONO}" font-size="10" fill="{SAGE_DIM}">Bengaluru · Class of 2029 · {stats["repos"]} repositories · {stats["total"]} contributions</text>
   {av_el}
 </svg>
@@ -497,8 +497,8 @@ def make_stats_svg(stats):
     items = [
         (str(stats["total"]), "CONTRIBUTIONS", CREAM),
         (str(stats["repos"]), "PUBLIC REPOS", SAGE_BRIGHT),
-        (str(stats["max_day"]), "BUSIEST DAY", TERRA),
-        (f"{stats['streak']}D", "BEST STREAK", GOLD),
+        (str(stats["max_day"]), "BUSIEST DAY", GOLD),
+        (f"{stats['streak']}D", "BEST STREAK", TERRA),
     ]
     cw = W / len(items)
     cells = []
