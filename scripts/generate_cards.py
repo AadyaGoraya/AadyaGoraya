@@ -202,7 +202,7 @@ def extract_commits(user_data, limit=7):
 
 
 def avatar_data_uri():
-    path = ASSETS_DIR / "aadya-photo.jpg"
+    path = ASSETS_DIR / "goofy-avatar.jpg"
     if not path.exists():
         return ""
     return "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
