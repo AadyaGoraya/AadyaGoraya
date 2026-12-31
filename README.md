@@ -13,3 +13,5 @@
 <img src="./cards/about.svg" width="100%" alt="About Aadya Singh" />
 
 <img src="./cards/stats.svg" width="100%" alt="GitHub statistics" />
+
+<img src="./cards/contrib.svg" width="100%" alt="Animated GitHub contribution graph" />

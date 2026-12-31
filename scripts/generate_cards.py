@@ -518,6 +518,117 @@ def make_stats_svg(stats):
 """
 
 
+def heat_color(count: int) -> str:
+    if count <= 0:
+        return "#192130"
+    if count <= 2:
+        return "#1d4e78"
+    if count <= 5:
+        return "#3178c6"
+    if count <= 10:
+        return "#79c0ff"
+    return "#f2c15c"  # warm lamp-gold peak days
+
+
+def make_contrib_svg(user_data):
+    """Animated midnight-navy contribution graph with a diagonal shimmer wave and tiny strolling duck."""
+    W, H = 900, 186
+    cal = user_data["contributionsCollection"]["contributionCalendar"]
+    total = cal["totalContributions"]
+    weeks = cal["weeks"][-53:]
+
+    cell = 11.4
+    gap = 3.5
+    step = cell + gap
+    start_x = 56
+    start_y = 58
+
+    cells = []
+    months = []
+    seen = set()
+    for wi, w in enumerate(weeks):
+        cx = start_x + wi * step
+        wdays = w["contributionDays"]
+        if wdays:
+            d0 = dt.date.fromisoformat(wdays[0]["date"])
+            mk = (d0.year, d0.month)
+            if d0.day <= 7 and mk not in seen:
+                seen.add(mk)
+                months.append(
+                    f'<text x="{cx:.1f}" y="{start_y - 9}" font-family="{MONO}" font-size="8.6" fill="{SAGE_DIM}">{d0.strftime("%b")}</text>'
+                )
+        for di, d in enumerate(wdays):
+            cnt = d["contributionCount"]
+            col = heat_color(cnt)
+            cy = start_y + di * step
+            if cnt > 0:
+                delay = (wi * 0.11 + di * 0.09) % 4.5
+                anim = (
+                    f'<animate attributeName="opacity" values="1;0.58;1" '
+                    f'dur="3.6s" begin="{delay:.2f}s" repeatCount="indefinite"/>'
+                )
+            else:
+                anim = ""
+            cells.append(
+                f'<rect x="{cx:.1f}" y="{cy:.1f}" width="{cell}" height="{cell}" rx="2.6" fill="{col}">'
+                f'<title>{d["date"]}: {cnt} contributions</title>{anim}</rect>'
+            )
+
+    # Legend
+    lx = 748
+    ramp = ["#192130", "#1d4e78", "#3178c6", "#79c0ff", "#f2c15c"]
+    legend = [f'<text x="{lx - 29}" y="174" font-family="{MONO}" font-size="8" fill="{SAGE_DIM}">LESS</text>']
+    for i, c in enumerate(ramp):
+        legend.append(f'<rect x="{lx + i * 14}" y="166" width="10" height="10" rx="2" fill="{c}"/>')
+    legend.append(f'<text x="{lx + 75}" y="174" font-family="{MONO}" font-size="8" fill="{SAGE_DIM}">MORE</text>')
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Animated GitHub contribution graph">
+  <defs>
+    <clipPath id="cgClip"><rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="14"/></clipPath>
+    <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#79c0ff" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#79c0ff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#79c0ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#cgClip)">
+    <rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="14" fill="{CARD}"/>
+    <text x="42" y="32" font-family="{MONO}" font-size="10" letter-spacing="1.4" fill="#6fb981">&gt; CONTRIBUTIONS</text>
+    <text x="858" y="32" text-anchor="end" font-family="{MONO}" font-size="9.5" fill="{SAGE_DIM}">{total} in the last 12 months</text>
+
+    {''.join(months)}
+    <text x="42" y="{start_y + 22}" text-anchor="end" font-family="{MONO}" font-size="8" fill="{SAGE_DIM}">M</text>
+    <text x="42" y="{start_y + 52}" text-anchor="end" font-family="{MONO}" font-size="8" fill="{SAGE_DIM}">W</text>
+    <text x="42" y="{start_y + 82}" text-anchor="end" font-family="{MONO}" font-size="8" fill="{SAGE_DIM}">F</text>
+    {''.join(cells)}
+
+    <!-- Soft ambient light sweep across the graph -->
+    <rect x="-120" y="{start_y - 2}" width="110" height="104" fill="url(#sweepGrad)" pointer-events="none">
+      <animate attributeName="x" values="-120;920;920" keyTimes="0;0.78;1" dur="7.5s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Cute tiny cream duck strolling along the bottom rail -->
+    <g transform="translate(0 164)">
+      <g>
+        <animateTransform attributeName="transform" type="translate" from="40 0" to="680 0" dur="22s" repeatCount="indefinite"/>
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur="0.75s" repeatCount="indefinite"/>
+          <ellipse cx="0" cy="4" rx="8" ry="5.5" fill="#f0e7d1"/>
+          <circle cx="6.5" cy="-1.5" r="4.5" fill="#f0e7d1"/>
+          <path d="M10.5 -2.5 L15 -0.8 L10.5 0.6 Z" fill="#d9825b"/>
+          <circle cx="7.8" cy="-2.2" r="0.9" fill="#181e28"/>
+          <ellipse cx="-1" cy="4.2" rx="4.2" ry="2.2" fill="#d9ceaf"/>
+        </g>
+      </g>
+    </g>
+
+    {''.join(legend)}
+  </g>
+  <rect x="0.75" y="0.75" width="{W-1.5}" height="{H-1.5}" rx="14" fill="none" stroke="{BORDER}" stroke-width="1.2"/>
+</svg>
+"""
+
+
 def main():
     CARDS_DIR.mkdir(parents=True, exist_ok=True)
     # Clean out previous card styles
@@ -540,6 +651,7 @@ def main():
         "room.svg": make_room_svg(weather, commits, lang_counts),
         "about.svg": make_about_svg(stats),
         "stats.svg": make_stats_svg(stats),
+        "contrib.svg": make_contrib_svg(user_data),
     }
     for name, content in outputs.items():
         (CARDS_DIR / name).write_text(content, encoding="utf-8")
